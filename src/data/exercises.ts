@@ -1,0 +1,118 @@
+import { Exercise } from '@/src/types';
+
+export const exercises: Exercise[] = [
+  {
+    id: '1',
+    title: 'Box Breathing',
+    description: 'Breathe in, hold, out, hold — follow the circle',
+    duration: 4,
+    category: 'calm',
+    icon: '🌬️',
+    type: 'breathing',
+    color: '#6EE7B7',
+  },
+  {
+    id: '2',
+    title: 'Gratitude Garden',
+    description: 'Plant 3 things you are grateful for today',
+    duration: 3,
+    category: 'joy',
+    icon: '🌸',
+    type: 'gratitude',
+    color: '#F472B6',
+  },
+  {
+    id: '3',
+    title: 'Mood Journal',
+    description: 'Free-write how you feel — no rules, no judgment',
+    duration: 5,
+    category: 'reflection',
+    icon: '📝',
+    type: 'journal',
+    color: '#60A5FA',
+  },
+  {
+    id: '4',
+    title: 'Stress Ball Squeeze',
+    description: 'Tap the ball rhythmically to release tension',
+    duration: 3,
+    category: 'relaxation',
+    icon: '🔴',
+    type: 'interactive',
+    color: '#F97316',
+  },
+  {
+    id: '5',
+    title: '5-4-3-2-1 Grounding',
+    description: 'Use your senses to come back to the present',
+    duration: 4,
+    category: 'calm',
+    icon: '🌍',
+    type: 'guided',
+    color: '#34D399',
+  },
+  {
+    id: '6',
+    title: 'Body Scan Relaxation',
+    description: 'Release tension from head to toe, one part at a time',
+    duration: 6,
+    category: 'relaxation',
+    icon: '🧘',
+    type: 'guided',
+    color: '#A78BFA',
+  },
+  {
+    id: '7',
+    title: 'Positive Affirmations',
+    description: 'Read empowering statements, tap the ones that resonate',
+    duration: 3,
+    category: 'joy',
+    icon: '✨',
+    type: 'interactive',
+    color: '#FBBF24',
+  },
+  {
+    id: '8',
+    title: 'Worry Dump',
+    description: 'Write every worry, then watch them fade away',
+    duration: 4,
+    category: 'calm',
+    icon: '💭',
+    type: 'interactive',
+    color: '#60A5FA',
+  },
+  {
+    id: '9',
+    title: 'Progressive Muscle Relax',
+    description: 'Tense and release each muscle group',
+    duration: 5,
+    category: 'relaxation',
+    icon: '💪',
+    type: 'guided',
+    color: '#F472B6',
+  },
+  {
+    id: '10',
+    title: 'Mindful Walk',
+    description: 'A guided walking meditation — notice everything',
+    duration: 8,
+    category: 'energy',
+    icon: '🚶',
+    type: 'guided',
+    color: '#34D399',
+  },
+];
+
+export const categories = [
+  { id: 'all', label: 'All', icon: '🎯' },
+  { id: 'calm', label: 'Calm', icon: '🌿' },
+  { id: 'joy', label: 'Joy', icon: '😊' },
+  { id: 'energy', label: 'Energy', icon: '⚡' },
+  { id: 'relaxation', label: 'Relax', icon: '💆' },
+  { id: 'reflection', label: 'Reflect', icon: '🔮' },
+];
+
+export const getExercisesByCategory = (category: string) => {
+  if (category === 'all') return exercises;
+  return exercises.filter((e) => e.category === category);
+};
