@@ -58,3 +58,10 @@ export const BorderRadius = {
   xxl: 32,
   full: 9999,
 };
+
+export const theme = {
+  colors: Colors,
+  typography: Typography,
+  spacing: Spacing,
+  borderRadius: BorderRadius,
+};

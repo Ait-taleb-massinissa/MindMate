@@ -1,11 +1,19 @@
 export interface User {
   id: string;
   email: string;
-  wellnessGoals: string;
+  wellnessGoals: string[];
   interests: string[];
   created_at: string;
   trial_end?: string;
   tier: 'free' | 'premium';
+  streak_current: number;
+  streak_longest: number;
+  streak_last_date?: string;
+  streak_freeze_available: boolean;
+  chat_summary?: string;
+  chat_msg_count?: number;
+  notification_time?: string;
+  trial_days?: number;
 }
 
 export interface MoodEntry {
@@ -15,6 +23,9 @@ export interface MoodEntry {
   stress: number;
   notes: string;
   ai_response?: string;
+  tags?: string[];
+  sleep_hours?: number;
+  sleep_quality?: number;
   created_at: string;
 }
 
@@ -33,7 +44,7 @@ export interface Exercise {
   duration: number;
   category: string;
   icon: string;
-  type: 'guided' | 'interactive' | 'breathing' | 'journal' | 'gratitude' | 'relaxation';
+  type: 'guided' | 'interactive' | 'breathing' | 'journal' | 'gratitude' | 'relaxation' | 'somatic' | 'letter' | 'defusion' | 'activation' | 'physiological_sigh';
   steps?: string[];
   content?: string;
   color?: string;

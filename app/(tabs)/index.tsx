@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Keyboard, TouchableWithoutFeedback } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LineChart } from 'react-native-chart-kit';
@@ -8,7 +8,7 @@ import { useUserStore } from '@/src/stores/userStore';
 import { useMoodStore } from '@/src/stores/moodStore';
 import { Card } from '@/src/components/Card';
 import { Button } from '@/src/components/Button';
-import { Colors, Typography, Spacing, BorderRadius } from '@/src/theme';
+import { Colors, Typography, Spacing } from '@/src/theme';
 
 const screenWidth = Dimensions.get('window').width;
 
@@ -21,9 +21,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    if (user) {
-      fetchMoods(user.id);
-    }
+    if (user) fetchMoods(user.id);
   }, [user]);
 
   const handleSignOut = async () => {
@@ -31,33 +29,21 @@ export default function HomeScreen() {
     router.replace('/(auth)');
   };
 
-  const moodEmojiIcon = (mood: number) => {
-    switch (mood) {
-      case 1: return 'sad';
-      case 2: return 'warning';
-      case 3: return 'remove-circle';
-      case 4: return 'happy';
-      case 5: return 'star';
-      default: return 'help-circle';
-    }
+  const moodEmojiIcon = (mood: number): string => {
+    const icons = ['', 'sad', 'warning', 'remove-circle', 'happy', 'star'];
+    return icons[mood] || 'help-circle';
   };
 
-  const moodEmojiColor = (mood: number) => {
-    switch (mood) {
-      case 1: return Colors.error;
-      case 2: return '#F97316';
-      case 3: return Colors.warning;
-      case 4: return '#34D399';
-      case 5: return Colors.success;
-      default: return Colors.textLight;
-    }
+  const moodEmojiColor = (mood: number): string => {
+    const colors = ['', Colors.error, '#F97316', Colors.warning, '#34D399', Colors.success];
+    return colors[mood] || Colors.textLight;
   };
 
   const trendIcon = trend === 'up' ? 'trending-up' : trend === 'down' ? 'trending-down' : 'swap-horizontal';
   const trendColor = trend === 'up' ? Colors.success : trend === 'down' ? Colors.error : Colors.warning;
   const trendLabel = trend === 'up' ? 'Improving' : trend === 'down' ? 'Needs attention' : 'Stable';
 
-  const getGreeting = () => {
+  const getGreeting = (): string => {
     const hour = new Date().getHours();
     if (hour < 12) return 'Good morning';
     if (hour < 17) return 'Good afternoon';
@@ -65,7 +51,7 @@ export default function HomeScreen() {
   };
 
   const getLast7Days = () => {
-    const days = [];
+    const days: { day: string; mood: number }[] = [];
     const now = new Date();
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now);
@@ -104,79 +90,94 @@ export default function HomeScreen() {
 
   if (!user) return null;
 
+  const streakCount = user.streak_current || 0;
+  const bottomPadding = (insets.bottom || 0) + 120;
+
   return (
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-        <ScrollView style={styles.container} contentContainerStyle={{ padding: Spacing.lg, paddingBottom: insets.bottom + 80, gap: Spacing.md }} keyboardShouldPersistTaps="always">
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.greeting}>{getGreeting()}</Text>
-              <Text style={styles.subtitle}>Let's check in on your wellbeing</Text>
-            </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPadding }]}
+        keyboardShouldPersistTaps="always"
+        showsVerticalScrollIndicator={true}
+      >
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>{getGreeting()}</Text>
+            <Text style={styles.subtitle}>Let's check in on your wellbeing</Text>
+          </View>
+          <View style={styles.headerRight}>
+            {streakCount > 0 && (
+              <View style={styles.streakBadge}>
+                <Ionicons name="flame" size={16} color={Colors.energy} />
+                <Text style={styles.streakText}>{streakCount}</Text>
+              </View>
+            )}
             <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.7}>
               <Ionicons name="log-out-outline" size={20} color={Colors.error} />
             </TouchableOpacity>
           </View>
+        </View>
 
-          {!todayMood && (
-            <Card style={styles.checkinCard}>
-              <View style={styles.checkinHeader}>
-                <View style={styles.checkinIcon}>
-                  <Ionicons name="heart" size={24} color={Colors.accent} />
-                </View>
-                <View style={styles.checkinText}>
-                  <Text style={styles.checkinTitle}>Daily Check-in</Text>
-                  <Text style={styles.checkinDesc}>How are you feeling today? Takes 60 seconds.</Text>
-                </View>
+        {!todayMood && (
+          <Card style={styles.checkinCard}>
+            <View style={styles.checkinHeader}>
+              <View style={styles.checkinIcon}>
+                <Ionicons name="heart" size={24} color={Colors.accent} />
               </View>
-              <Button title="Start Check-in" onPress={() => router.push('/(tabs)/checkin')} fullWidth />
-            </Card>
-          )}
-
-          {todayMood && (
-            <Card>
-              <View style={styles.todayRow}>
-                <View style={[styles.todayIconCircle, { backgroundColor: moodEmojiColor(todayMood.mood) + '20' }]}>
-                  <Ionicons name={moodEmojiIcon(todayMood.mood)} size={32} color={moodEmojiColor(todayMood.mood)} />
-                </View>
-                <View style={styles.todayInfo}>
-                  <Text style={styles.todayLabel}>Today's Mood</Text>
-                  <Text style={styles.todayValue}>Mood {todayMood.mood}/5 · Stress {todayMood.stress}/5</Text>
-                </View>
-              </View>
-              {todayMood.ai_response && (
-                <View style={styles.aiResponse}>
-                  <Ionicons name="sparkles" size={16} color={Colors.primary} />
-                  <Text style={styles.aiResponseText}>{todayMood.ai_response}</Text>
-                </View>
-              )}
-            </Card>
-          )}
-
-          <Card style={styles.chartCard}>
-            <Text style={styles.chartTitle}>Weekly Overview</Text>
-            <View style={styles.chartRow}>
-              <View style={styles.chartStat}>
-                <Text style={[styles.chartStatValue, { color: Colors.primary }]}>{entries.length}</Text>
-                <Text style={styles.chartStatLabel}>Check-ins</Text>
-              </View>
-              <View style={styles.chartStat}>
-                <Text style={[styles.chartStatValue, { color: Colors.success }]}>{avgMood || '—'}</Text>
-                <Text style={styles.chartStatLabel}>Avg mood</Text>
-              </View>
-              <View style={styles.chartStat}>
-                <Ionicons name={trendIcon} size={24} color={trendColor} />
-                <Text style={styles.chartStatLabel}>{trendLabel}</Text>
+              <View style={styles.checkinText}>
+                <Text style={styles.checkinTitle}>Daily Check-in</Text>
+                <Text style={styles.checkinDesc}>How are you feeling today? Takes 60 seconds.</Text>
               </View>
             </View>
-            {weekData.some((d) => d.mood > 0) ? (
+            <Button title="Start Check-in" onPress={() => router.push('/(tabs)/checkin')} fullWidth />
+          </Card>
+        )}
+
+        {todayMood && (
+          <Card>
+            <View style={styles.todayRow}>
+              <View style={[styles.todayIconCircle, { backgroundColor: moodEmojiColor(todayMood.mood) + '20' }]}>
+                <Ionicons name={moodEmojiIcon(todayMood.mood)} size={32} color={moodEmojiColor(todayMood.mood)} />
+              </View>
+              <View style={styles.todayInfo}>
+                <Text style={styles.todayLabel}>Today's Mood</Text>
+                <Text style={styles.todayValue}>Mood {todayMood.mood}/5 · Stress {todayMood.stress}/5</Text>
+              </View>
+            </View>
+            {todayMood.ai_response && (
+              <View style={styles.aiResponse}>
+                <Ionicons name="sparkles" size={16} color={Colors.primary} />
+                <Text style={styles.aiResponseText}>{todayMood.ai_response}</Text>
+              </View>
+            )}
+          </Card>
+        )}
+
+        <Card style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Weekly Overview</Text>
+          <View style={styles.chartRow}>
+            <View style={styles.chartStat}>
+              <Text style={[styles.chartStatValue, { color: Colors.primary }]}>{entries.length}</Text>
+              <Text style={styles.chartStatLabel}>Check-ins</Text>
+            </View>
+            <View style={styles.chartStat}>
+              <Text style={[styles.chartStatValue, { color: Colors.success }]}>{avgMood || '—'}</Text>
+              <Text style={styles.chartStatLabel}>Avg mood</Text>
+            </View>
+            <View style={styles.chartStat}>
+              <Ionicons name={trendIcon} size={24} color={trendColor} />
+              <Text style={styles.chartStatLabel}>{trendLabel}</Text>
+            </View>
+          </View>
+          {weekData.some((d) => d.mood > 0) ? (
+            <View style={styles.chartWrapper}>
               <LineChart
                 data={chartData}
                 width={screenWidth - 80}
                 height={180}
                 chartConfig={chartConfig}
                 bezier
-                style={styles.chart}
                 withInnerLines
                 withOuterLines={false}
                 withVerticalLines={false}
@@ -184,45 +185,45 @@ export default function HomeScreen() {
                 withShadow={false}
                 fromZero
               />
-            ) : (
-              <View style={styles.emptyChart}>
-                <Ionicons name="bar-chart-outline" size={40} color={Colors.textLight} />
-                <Text style={styles.emptyChartText}>Check in this week to see your mood chart</Text>
-              </View>
-            )}
+            </View>
+          ) : (
+            <View style={styles.emptyChart}>
+              <Ionicons name="bar-chart-outline" size={40} color={Colors.textLight} />
+              <Text style={styles.emptyChartText}>Check in this week to see your mood chart</Text>
+            </View>
+          )}
+        </Card>
+
+        {weeklyInsight ? (
+          <Card style={styles.insightCard}>
+            <View style={styles.insightHeader}>
+              <Ionicons name="bulb" size={20} color={Colors.warning} />
+              <Text style={styles.insightTitle}>Weekly Insight</Text>
+            </View>
+            <Text style={styles.insightText}>{weeklyInsight}</Text>
           </Card>
+        ) : null}
 
-          {weeklyInsight ? (
-            <Card style={styles.insightCard}>
-              <View style={styles.insightHeader}>
-                <Ionicons name="bulb" size={20} color={Colors.warning} />
-                <Text style={styles.insightTitle}>Weekly Insight</Text>
-              </View>
-              <Text style={styles.insightText}>{weeklyInsight}</Text>
-            </Card>
-          ) : null}
-
-          <View style={styles.quickActions}>
-            <TouchableOpacity
-              style={[styles.quickAction, { backgroundColor: Colors.primary + '10' }]}
-              onPress={() => router.push('/(tabs)/chat')}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="chatbubble-ellipses" size={28} color={Colors.primary} />
-              <Text style={[styles.quickActionText, { color: Colors.primary }]}>Talk to MindMate</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.quickAction, { backgroundColor: Colors.accent + '10' }]}
-              onPress={() => router.push('/(tabs)/exercises')}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="leaf" size={28} color={Colors.accent} />
-              <Text style={[styles.quickActionText, { color: Colors.accent }]}>Do Exercise</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </TouchableWithoutFeedback>
+        <View style={styles.quickActions}>
+          <TouchableOpacity
+            style={[styles.quickAction, { backgroundColor: Colors.primary + '10' }]}
+            onPress={() => router.push('/(tabs)/chat')}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="chatbubble-ellipses" size={28} color={Colors.primary} />
+            <Text style={[styles.quickActionText, { color: Colors.primary }]}>Talk to MindMate</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.quickAction, { backgroundColor: Colors.accent + '10' }]}
+            onPress={() => router.push('/(tabs)/exercises')}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="leaf" size={28} color={Colors.accent} />
+            <Text style={[styles.quickActionText, { color: Colors.accent }]}>Do Exercise</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -231,12 +232,33 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
-  container: { flex: 1, backgroundColor: Colors.background },
+  scrollContent: {
+    padding: Spacing.lg,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.energy + '15',
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: 24,
+  },
+  streakText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.energy,
   },
   greeting: {
     ...Typography.heading2,
@@ -249,7 +271,7 @@ const styles = StyleSheet.create({
   },
   signOutBtn: {
     padding: Spacing.sm,
-    borderRadius: BorderRadius.full,
+    borderRadius: 9999,
     backgroundColor: Colors.error + '10',
   },
   checkinCard: {
@@ -265,7 +287,7 @@ const styles = StyleSheet.create({
   checkinIcon: {
     width: 48,
     height: 48,
-    borderRadius: BorderRadius.full,
+    borderRadius: 9999,
     backgroundColor: Colors.accent + '15',
     alignItems: 'center',
     justifyContent: 'center',
@@ -309,7 +331,7 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
     padding: Spacing.md,
     backgroundColor: Colors.primary + '08',
-    borderRadius: BorderRadius.md,
+    borderRadius: 12,
     borderLeftWidth: 3,
     borderLeftColor: Colors.primary,
     gap: Spacing.sm,
@@ -321,6 +343,7 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.sm,
   },
   chartCard: {},
+  chartWrapper: { height: 200, overflow: 'hidden' },
   chartTitle: {
     ...Typography.heading3,
     color: Colors.text,
@@ -342,10 +365,6 @@ const styles = StyleSheet.create({
   chartStatLabel: {
     ...Typography.caption,
     color: Colors.textSecondary,
-  },
-  chart: {
-    borderRadius: BorderRadius.md,
-    marginVertical: Spacing.sm,
   },
   emptyChart: {
     padding: Spacing.xl,
@@ -383,7 +402,7 @@ const styles = StyleSheet.create({
   },
   quickAction: {
     flex: 1,
-    borderRadius: BorderRadius.lg,
+    borderRadius: 16,
     padding: Spacing.lg,
     alignItems: 'center',
     gap: Spacing.sm,

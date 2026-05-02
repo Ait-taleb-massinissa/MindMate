@@ -22,7 +22,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     try {
       if (!isConfigured()) {
         const trialEnd = new Date();
-        trialEnd.setDate(trialEnd.getDate() + 7);
+        trialEnd.setDate(trialEnd.getDate() + 14);
         const newUser: User = {
           id: 'local-' + Date.now(),
           email,
@@ -31,6 +31,9 @@ export const useUserStore = create<UserState>((set, get) => ({
           created_at: new Date().toISOString(),
           trial_end: trialEnd.toISOString(),
           tier: 'premium',
+          streak_current: 0,
+          streak_longest: 0,
+          streak_freeze_available: true,
         };
         set({ user: newUser, loading: false });
         return true;
@@ -41,7 +44,7 @@ export const useUserStore = create<UserState>((set, get) => ({
       if (error || !data.user) throw error;
 
       const trialEnd = new Date();
-      trialEnd.setDate(trialEnd.getDate() + 7);
+      trialEnd.setDate(trialEnd.getDate() + 14);
 
       await supabase.from('users').insert({
         id: data.user.id,
@@ -50,6 +53,8 @@ export const useUserStore = create<UserState>((set, get) => ({
         interests: profile.interests,
         trial_end: trialEnd.toISOString(),
         tier: 'premium',
+        streak_current: 0,
+        streak_longest: 0,
       });
 
       const newUser: User = {
@@ -60,6 +65,9 @@ export const useUserStore = create<UserState>((set, get) => ({
         created_at: new Date().toISOString(),
         trial_end: trialEnd.toISOString(),
         tier: 'premium',
+        streak_current: 0,
+        streak_longest: 0,
+        streak_freeze_available: true,
       };
       set({ user: newUser, loading: false });
       return true;
@@ -80,8 +88,11 @@ export const useUserStore = create<UserState>((set, get) => ({
           wellnessGoals: 'General wellness',
           interests: ['Stress relief', 'Better sleep', 'Mindfulness'],
           created_at: new Date().toISOString(),
-          trial_end: new Date(Date.now() + 7 * 86400000).toISOString(),
+          trial_end: new Date(Date.now() + 14 * 86400000).toISOString(),
           tier: 'premium',
+          streak_current: 0,
+          streak_longest: 0,
+          streak_freeze_available: true,
         };
         set({ user: newUser, loading: false });
         return true;
@@ -105,6 +116,10 @@ export const useUserStore = create<UserState>((set, get) => ({
         created_at: profile?.created_at || new Date().toISOString(),
         trial_end: profile?.trial_end,
         tier: profile?.tier || 'free',
+        streak_current: profile?.streak_current || 0,
+        streak_longest: profile?.streak_longest || 0,
+        streak_last_date: profile?.streak_last_date,
+        streak_freeze_available: profile?.streak_freeze_available ?? true,
       };
       set({ user, loading: false });
       return true;

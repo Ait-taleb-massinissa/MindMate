@@ -9,6 +9,10 @@ CREATE TABLE IF NOT EXISTS users (
   stressors TEXT[] DEFAULT '{}',
   trial_end TIMESTAMP WITH TIME ZONE,
   tier TEXT NOT NULL DEFAULT 'free' CHECK (tier IN ('free', 'premium')),
+  streak_current INTEGER DEFAULT 0,
+  streak_longest INTEGER DEFAULT 0,
+  streak_last_date DATE,
+  streak_freeze_available BOOLEAN DEFAULT false,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -20,6 +24,9 @@ CREATE TABLE IF NOT EXISTS mood_entries (
   stress INTEGER NOT NULL CHECK (stress BETWEEN 1 AND 5),
   notes TEXT DEFAULT '',
   ai_response TEXT DEFAULT '',
+  tags TEXT[] DEFAULT '{}',
+  sleep_hours DECIMAL,
+  sleep_quality INTEGER CHECK (sleep_quality BETWEEN 1 AND 5),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -39,19 +46,18 @@ CREATE TABLE IF NOT EXISTS community_posts (
   display_name TEXT NOT NULL DEFAULT 'Anonymous Founder',
   content TEXT NOT NULL,
   anonymous BOOLEAN DEFAULT true,
+  flagged BOOLEAN DEFAULT false,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   likes INTEGER DEFAULT 0
 );
 
--- Exercises table (seeded data)
-CREATE TABLE IF NOT EXISTS exercises (
+-- Exercise completions table (user-generated data only)
+CREATE TABLE IF NOT EXISTS exercise_completions (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  duration INTEGER NOT NULL,
-  category TEXT NOT NULL,
-  content TEXT NOT NULL,
-  icon TEXT NOT NULL DEFAULT '🧘'
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE NOT NULL,
+  exercise_id TEXT NOT NULL,
+  completed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  duration_seconds INTEGER
 );
 
 -- Enable Row Level Security
@@ -59,7 +65,7 @@ ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mood_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE community_posts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE exercises ENABLE ROW LEVEL SECURITY;
+ALTER TABLE exercise_completions ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
 
@@ -106,9 +112,15 @@ CREATE POLICY "Users can update own posts" ON community_posts
 CREATE POLICY "Users can delete own posts" ON community_posts
   FOR DELETE USING (auth.uid() = user_id);
 
--- Exercises: everyone can read
-CREATE POLICY "Everyone can view exercises" ON exercises
-  FOR SELECT USING (true);
+-- Exercise completions: users can CRUD own
+CREATE POLICY "Users can view own completions" ON exercise_completions
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert own completions" ON exercise_completions
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own completions" ON exercise_completions
+  FOR DELETE USING (auth.uid() = user_id);
 
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_mood_entries_user_id ON mood_entries(user_id);
@@ -116,3 +128,4 @@ CREATE INDEX IF NOT EXISTS idx_mood_entries_created ON mood_entries(user_id, cre
 CREATE INDEX IF NOT EXISTS idx_chat_messages_user_id ON chat_messages(user_id);
 CREATE INDEX IF NOT EXISTS idx_chat_messages_created ON chat_messages(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_community_posts_created ON community_posts(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_exercise_completions_user_id ON exercise_completions(user_id, exercise_id);

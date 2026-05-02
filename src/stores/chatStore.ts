@@ -8,7 +8,7 @@ interface ChatState {
   loading: boolean;
   isTyping: boolean;
   fetchMessages: (userId: string) => Promise<void>;
-  sendMessage: (userId: string, content: string, userProfile?: { wellnessGoals: string; interests: string[] }) => Promise<void>;
+  sendMessage: (userId: string, content: string, userProfile?: { wellnessGoals: string; interests: string[] }, todayContext?: string) => Promise<void>;
   clearChat: (userId: string) => Promise<void>;
 }
 
@@ -41,7 +41,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  sendMessage: async (userId, content, userProfile) => {
+  sendMessage: async (userId, content, userProfile, todayContext) => {
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
       user_id: userId,
@@ -60,7 +60,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
       content: m.content,
     }));
 
-    const aiResponse = await getChatResponse(allMessages, userProfile);
+    const profile = userProfile ? {
+      ...userProfile,
+      wellnessGoals: Array.isArray(userProfile.wellnessGoals)
+        ? userProfile.wellnessGoals
+        : [userProfile.wellnessGoals],
+    } : undefined;
+
+    const aiResponse = await getChatResponse(allMessages, profile, todayContext);
 
     const assistantMsg: ChatMessage = {
       id: (Date.now() + 1).toString(),

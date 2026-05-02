@@ -2,13 +2,27 @@ import { create } from 'zustand';
 import { MoodEntry } from '@/src/types';
 import { getSupabase, isConfigured } from '@/src/services/supabase';
 import { getMoodResponse, getWeeklyInsight } from '@/src/services/ai';
+import { useUserStore } from './userStore';
+
+const crisisKeywords = [
+  'suicide', 'suicidal', 'kill myself', 'end my life', 'end it all',
+  'want to die', 'dont want to live', "don't want to live", 'no reason to live',
+  'better off dead', 'harm myself', 'hurt myself', 'self harm', 'self-harm',
+  'cutting myself', 'overdose', 'pills to die',
+];
+
+export const detectCrisis = (text: string): boolean => {
+  const lower = text.toLowerCase();
+  return crisisKeywords.some((keyword) => lower.includes(keyword));
+};
 
 interface MoodState {
   entries: MoodEntry[];
   loading: boolean;
   weeklyInsight: string;
+  crisisDetected: boolean;
   fetchMoods: (userId: string) => Promise<void>;
-  submitMood: (userId: string, mood: number, stress: number, notes: string) => Promise<void>;
+  submitMood: (userId: string, mood: number, stress: number, notes: string, tags?: string[]) => Promise<void>;
   getTodayMood: () => MoodEntry | undefined;
   getAverageMood: () => number;
   getMoodTrend: () => 'up' | 'down' | 'stable';
@@ -18,6 +32,7 @@ export const useMoodStore = create<MoodState>((set, get) => ({
   entries: [],
   loading: false,
   weeklyInsight: '',
+  crisisDetected: false,
 
   fetchMoods: async (userId: string) => {
     set({ loading: true });
@@ -48,9 +63,14 @@ export const useMoodStore = create<MoodState>((set, get) => ({
         date: new Date(e.created_at).toLocaleDateString(),
       }));
 
-      if (recentMoods.length >= 3) {
+      if (recentMoods.length >= 1) {
         const insight = await getWeeklyInsight(recentMoods);
         set({ weeklyInsight: insight });
+      }
+
+      const recent3 = weekEntries.slice(0, 3);
+      if (recent3.length >= 2 && recent3.every((e) => e.mood <= 2)) {
+        set({ crisisDetected: true });
       }
     } catch (error) {
       console.error('Fetch moods error:', error);
@@ -58,9 +78,13 @@ export const useMoodStore = create<MoodState>((set, get) => ({
     }
   },
 
-  submitMood: async (userId, mood, stress, notes) => {
+  submitMood: async (userId, mood, stress, notes, tags = []) => {
     set({ loading: true });
     try {
+      if (detectCrisis(notes)) {
+        set({ crisisDetected: true });
+      }
+
       const recentMoods = get().entries.slice(0, 5).map((e) => ({
         mood: e.mood,
         stress: e.stress,
@@ -76,6 +100,7 @@ export const useMoodStore = create<MoodState>((set, get) => ({
         mood,
         stress,
         notes,
+        tags,
         ai_response: aiResponse,
         created_at: new Date().toISOString(),
       };
@@ -88,6 +113,39 @@ export const useMoodStore = create<MoodState>((set, get) => ({
           stress,
           notes,
           ai_response: aiResponse,
+          tags: tags.length > 0 ? tags : [],
+        });
+      }
+
+      const today = new Date().toDateString();
+      const { setUser } = useUserStore.getState();
+      const currentUser = useUserStore.getState().user;
+
+      if (currentUser) {
+        let newStreak = currentUser.streak_current;
+        const lastDate = currentUser.streak_last_date
+          ? new Date(currentUser.streak_last_date).toDateString()
+          : null;
+
+        if (lastDate) {
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          if (lastDate === yesterday.toDateString()) {
+            newStreak += 1;
+          } else if (lastDate !== today) {
+            newStreak = 1;
+          }
+        } else {
+          newStreak = 1;
+        }
+
+        const newLongest = Math.max(newStreak, currentUser.streak_longest);
+
+        setUser({
+          ...currentUser,
+          streak_current: newStreak,
+          streak_longest: newLongest,
+          streak_last_date: new Date().toISOString(),
         });
       }
 
